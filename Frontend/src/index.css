@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-app-theme="dark"] {
+  --bg-app: #09090d;
+  --bg-secondary: #121218;
+  --bg-card: #181820;
+  --bg-elevated: #20202b;
+  --border-subtle: #292934;
+  --text-primary: #ffffff;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent-primary: #7e69e8;
+  --accent-coral: #f5a5a5;
+  --bubble-incoming: #181820;
+  --bubble-incoming-border: #292934;
+  --surface-hover: rgba(255, 255, 255, 0.04);
+  --surface-active: rgba(126, 105, 232, 0.14);
+  --pattern-color: rgba(255, 255, 255, 0.035);
+}
+
+[data-app-theme="midnight"] {
+  --bg-app: #080711;
+  --bg-secondary: #100e1f;
+  --bg-card: #17142b;
+  --bg-elevated: #201c3a;
+  --border-subtle: #2d274d;
+  --text-primary: #ffffff;
+  --text-secondary: #b4b0c8;
+  --text-muted: #7b7596;
+  --accent-primary: #7e69e8;
+  --accent-coral: #f5a5a5;
+  --bubble-incoming: #17142b;
+  --bubble-incoming-border: #2d274d;
+  --surface-hover: rgba(126, 105, 232, 0.08);
+  --surface-active: rgba(126, 105, 232, 0.2);
+  --pattern-color: rgba(126, 105, 232, 0.07);
+}
+
+[data-app-theme="light"] {
+  --bg-app: #f7f7fb;
+  --bg-secondary: #ffffff;
+  --bg-card: #f0f0f6;
+  --bg-elevated: #e8e8f2;
+  --border-subtle: #e2e2ec;
+  --text-primary: #09090d;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --accent-primary: #7e69e8;
+  --accent-coral: #e57373;
+  --bubble-incoming: #ffffff;
+  --bubble-incoming-border: #e2e2ec;
+  --surface-hover: rgba(9, 9, 13, 0.04);
+  --surface-active: rgba(126, 105, 232, 0.12);
+  --pattern-color: rgba(9, 9, 13, 0.045);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  }
+}
+
+/* Custom sleek scrollbars */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-subtle) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--border-subtle);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+/* Chat canvas background presets */
+.chat-bg-minimal {
+  background-color: var(--bg-app);
+}
+
+.chat-bg-grid {
+  background-color: var(--bg-app);
+  background-image: linear-gradient(to right, var(--pattern-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pattern-color) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.chat-bg-dots {
+  background-color: var(--bg-app);
+  background-image: radial-gradient(var(--pattern-color) 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+}
+
+.chat-bg-glow {
+  background-color: var(--bg-app);
+  background-image: radial-gradient(
+      circle at 20% 20%,
+      rgba(126, 105, 232, 0.11),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 80%,
+      rgba(245, 165, 165, 0.06),
+      transparent 40%
+    );
+}
