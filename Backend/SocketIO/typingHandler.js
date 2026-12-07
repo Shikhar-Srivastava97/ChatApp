@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Conversation from "../models/conversation.model.js";
 import User from "../models/user.model.js";
+import Contact from "../models/contact.model.js";
 
 // Deterministic room name for 1-to-1 chats
 export const getDirectRoomName = (userIdA, userIdB) => {
@@ -10,6 +11,10 @@ export const getDirectRoomName = (userIdA, userIdB) => {
 
 // Map<socketId, Map<roomName, NodeJS.Timeout>>
 const socketTypingTimers = new Map();
+const isObjectId = (value) =>
+  typeof value === "string" &&
+  /^[a-f\d]{24}$/i.test(value) &&
+  mongoose.Types.ObjectId.isValid(value);
 
 const clearSocketRoomTimer = (socketId, room) => {
   const roomMap = socketTypingTimers.get(socketId);
@@ -23,7 +28,7 @@ const clearSocketRoomTimer = (socketId, room) => {
 
 const resolveAuthorizedRoom = async (socketUserId, { peerId, conversationId }) => {
   if (conversationId) {
-    if (!mongoose.Types.ObjectId.isValid(conversationId)) return null;
+    if (!isObjectId(conversationId)) return null;
     const convo = await Conversation.findOne({
       _id: conversationId,
       members: socketUserId,
@@ -33,10 +38,16 @@ const resolveAuthorizedRoom = async (socketUserId, { peerId, conversationId }) =
   }
 
   if (peerId) {
-    if (!mongoose.Types.ObjectId.isValid(peerId)) return null;
+    if (!isObjectId(peerId)) return null;
     if (String(peerId) === String(socketUserId)) return null;
-    const peerExists = await User.exists({ _id: peerId });
-    if (!peerExists) return null;
+    const [peerExists, conversationExists, isSavedContact] = await Promise.all([
+      User.exists({ _id: peerId }),
+      Conversation.exists({
+        members: { $all: [socketUserId, peerId] },
+      }),
+      Contact.exists({ ownerId: socketUserId, contactUserId: peerId }),
+    ]);
+    if (!peerExists || (!conversationExists && !isSavedContact)) return null;
     // Room always binds authenticated socketUserId with validated peerId
     return getDirectRoomName(socketUserId, peerId);
   }

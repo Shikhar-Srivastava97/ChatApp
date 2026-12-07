@@ -7,6 +7,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import userRoute from "./routes/user.route.js";
+import usersRoute from "./routes/users.route.js";
+import contactRoute from "./routes/contact.route.js";
 import messageRoute from "./routes/message.route.js";
 import presenceRoute from "./routes/presence.route.js";
 import e2eeRoute from "./routes/e2ee.route.js";
@@ -67,6 +69,8 @@ if (!URI) {
 
 // routes
 app.use("/api/user", userRoute);
+app.use("/api/users", usersRoute);
+app.use("/api/contacts", contactRoute);
 app.use("/api/message", messageRoute);
 app.use("/api/presence", presenceRoute);
 app.use("/api/e2ee", e2eeRoute);

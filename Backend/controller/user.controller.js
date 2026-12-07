@@ -76,17 +76,3 @@ export const logout = async (req, res) => {
     res.status(500).json({ error: "Internal server error" });
   }
 };
-
-export const allUsers = async (req, res) => {
-  try {
-    const loggedInUser = req.user._id;
-    // Presence fields are intentionally omitted here and served privacy-filtered via /api/presence
-    const filteredUsers = await User.find({
-      _id: { $ne: loggedInUser },
-    }).select("_id fullname email createdAt updatedAt");
-    res.status(200).json(filteredUsers);
-  } catch (error) {
-    console.log("Error in allUsers Controller:", error.message);
-    res.status(500).json({ error: "Internal server error" });
-  }
-};

@@ -1,5 +1,6 @@
 import User from "../models/user.model.js";
 import Conversation from "../models/conversation.model.js";
+import Contact from "../models/contact.model.js";
 
 // Map<userIdString, Set<socketIdString>>
 const userSockets = new Map();
@@ -30,9 +31,10 @@ export const canViewerSeePresence = async (targetUser, viewerId, conversationPar
   if (privacy === "everyone") return true;
 
   // privacy === "contacts"
-  const inContacts = (targetUser.contacts || []).some(
-    (c) => String(c) === viewerStr
-  );
+  const inContacts = await Contact.exists({
+    ownerId: targetUser._id,
+    contactUserId: viewerStr,
+  });
   if (inContacts) return true;
 
   if (conversationPartnerSet) {
@@ -48,7 +50,7 @@ export const canViewerSeePresence = async (targetUser, viewerId, conversationPar
 export const buildPresenceSnapshotForViewer = async (viewerId) => {
   const [users, convos] = await Promise.all([
     User.find({ _id: { $ne: viewerId } }).select(
-      "_id isOnline lastSeen presencePrivacy contacts"
+      "_id isOnline lastSeen presencePrivacy"
     ),
     Conversation.find({ members: viewerId }).select("members"),
   ]);
@@ -92,7 +94,7 @@ export const buildPresenceSnapshotForViewer = async (viewerId) => {
 
 export const broadcastPresenceForUser = async (io, targetUserId, eventType = "presenceUpdate") => {
   const targetUser = await User.findById(targetUserId).select(
-    "_id isOnline lastSeen presencePrivacy contacts"
+    "_id isOnline lastSeen presencePrivacy"
   );
   if (!targetUser) return;
 

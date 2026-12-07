@@ -23,7 +23,7 @@ import { initializeE2EE } from "./crypto/e2eeService";
 
 function ChatWorkspace() {
   const [authUser] = useAuth();
-  const [allUsers, loading] = useGetAllUsers();
+  const [allUsers, loading, fetchUsers, contactsError] = useGetAllUsers();
   useGetSocketMessage(allUsers);
   usePresence();
 
@@ -93,7 +93,12 @@ function ChatWorkspace() {
             selectedConversation ? "hidden md:flex" : "flex w-full md:w-auto"
           } h-full shrink-0`}
         >
-          <Left allUsers={allUsers} loading={loading} />
+          <Left
+            allUsers={allUsers}
+            loading={loading}
+            error={contactsError}
+            refreshContacts={fetchUsers}
+          />
         </div>
 
         {/* Right Chat Window */}
@@ -109,7 +114,7 @@ function ChatWorkspace() {
         <ProfileCardModal />
         <ForwardModal allUsers={allUsers} />
         <CommandPalette allUsers={allUsers} />
-        <NewChatModal allUsers={allUsers} />
+        <NewChatModal allUsers={allUsers} refreshContacts={fetchUsers} />
         <SecurityModal />
         <CallModal />
       </div>

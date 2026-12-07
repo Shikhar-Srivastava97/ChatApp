@@ -2,6 +2,8 @@ import { getUserSocketIds, io } from "../SocketIO/server.js";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import User from "../models/user.model.js";
+import Contact from "../models/contact.model.js";
+import mongoose from "mongoose";
 
 export const sendMessage = async (req, res) => {
   try {
@@ -16,6 +18,13 @@ export const sendMessage = async (req, res) => {
     } = req.body;
     const { id: receiverId } = req.params;
     const senderId = req.user._id;
+
+    if (!/^[a-f\d]{24}$/i.test(receiverId) || !mongoose.Types.ObjectId.isValid(receiverId)) {
+      return res.status(400).json({ error: "A valid recipient ID is required" });
+    }
+    if (String(senderId) === receiverId) {
+      return res.status(400).json({ error: "You cannot message yourself" });
+    }
 
     if (isEncrypted) {
       if (!ciphertext || typeof ciphertext !== "string") {
@@ -32,6 +41,27 @@ export const sendMessage = async (req, res) => {
       return res.status(400).json({ error: "Message payload is required" });
     }
 
+    let conversation = await Conversation.findOne({
+      members: { $all: [senderId, receiverId] },
+    });
+    if (!conversation) {
+      const [recipientExists, savedContact] = await Promise.all([
+        User.exists({ _id: receiverId }),
+        Contact.exists({ ownerId: senderId, contactUserId: receiverId }),
+      ]);
+      if (!recipientExists) {
+        return res.status(404).json({ error: "Recipient not found" });
+      }
+      if (!savedContact) {
+        return res.status(403).json({
+          error: "Add this user as a contact before starting a conversation",
+        });
+      }
+      conversation = await Conversation.create({
+        members: [senderId, receiverId],
+      });
+    }
+
     // Idempotency check for offline retries
     if (clientMessageId) {
       const existing = await Message.findOne({
@@ -42,15 +72,6 @@ export const sendMessage = async (req, res) => {
       if (existing) {
         return res.status(200).json(existing);
       }
-    }
-
-    let conversation = await Conversation.findOne({
-      members: { $all: [senderId, receiverId] },
-    });
-    if (!conversation) {
-      conversation = await Conversation.create({
-        members: [senderId, receiverId],
-      });
     }
 
     const newMessage = new Message({
@@ -71,8 +92,6 @@ export const sendMessage = async (req, res) => {
     await Promise.all([
       conversation.save(),
       newMessage.save(),
-      User.findByIdAndUpdate(senderId, { $addToSet: { contacts: receiverId } }),
-      User.findByIdAndUpdate(receiverId, { $addToSet: { contacts: senderId } }),
     ]);
 
     // Deliver to all active tabs/devices of receiver
@@ -97,6 +116,9 @@ export const sendMessage = async (req, res) => {
 export const getMessage = async (req, res) => {
   try {
     const { id: chatUser } = req.params;
+    if (!/^[a-f\d]{24}$/i.test(chatUser) || !mongoose.Types.ObjectId.isValid(chatUser)) {
+      return res.status(400).json({ error: "A valid user ID is required" });
+    }
     const senderId = req.user._id;
     const conversation = await Conversation.findOne({
       members: { $all: [senderId, chatUser] },

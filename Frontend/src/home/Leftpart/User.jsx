@@ -9,6 +9,7 @@ import {
   User as UserIcon,
   MoreHorizontal,
   ShieldCheck,
+  UserMinus,
 } from "lucide-react";
 import useConversation from "../../zustand/useConversation.js";
 import useUIStore from "../../zustand/useUIStore.js";
@@ -18,7 +19,7 @@ import TypingIndicator from "../../components/chat/TypingIndicator.jsx";
 import { formatRelativeTime, parseReplyMessage } from "../../utils/chatHelpers.js";
 import toast from "react-hot-toast";
 
-function User({ user }) {
+function User({ user, onRemoveContact }) {
   const {
     selectedConversation,
     setSelectedConversation,
@@ -71,11 +72,11 @@ function User({ user }) {
   const handleContextMenu = (e) => {
     e.preventDefault();
     const x = Math.min(e.clientX, window.innerWidth - 205);
-    const y = Math.min(e.clientY, window.innerHeight - 250);
+    const y = Math.min(e.clientY, window.innerHeight - 340);
     setMenuPos({ x, y });
   };
 
-  let previewText = user.email;
+  let previewText = "Saved contact";
   if (lastMsg) {
     const rawPreview =
       lastMsg.decryptedText ??
@@ -161,7 +162,7 @@ function User({ user }) {
                   const rect = e.currentTarget.getBoundingClientRect();
                   setMenuPos({
                     x: Math.min(rect.left, window.innerWidth - 205),
-                    y: Math.min(rect.bottom + 6, window.innerHeight - 250),
+                    y: Math.min(rect.bottom + 6, window.innerHeight - 340),
                   });
                 }}
                 className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-all"
@@ -275,6 +276,20 @@ function User({ user }) {
                   Archive chat
                 </>
               )}
+            </button>
+
+            <div className="my-1 border-t border-[var(--border-subtle)]/70" />
+
+            <button
+              onClick={async (e) => {
+                e.stopPropagation();
+                setMenuPos(null);
+                await onRemoveContact?.(user);
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#F5A5A5] hover:bg-[#F5A5A5]/10 transition-colors"
+            >
+              <UserMinus className="w-3.5 h-3.5" />
+              Remove contact
             </button>
           </motion.div>
         )}

@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
+import axios from "axios";
+import toast from "react-hot-toast";
 import {
   Star,
   Users as UsersIcon,
@@ -15,7 +17,13 @@ import useConversation from "../../zustand/useConversation";
 import { useSocketContext } from "../../context/SocketContext";
 import { formatRelativeTime, parseReplyMessage } from "../../utils/chatHelpers";
 
-function Users({ allUsers = [], loading = false }) {
+function Users({
+  allUsers = [],
+  loading = false,
+  error = null,
+  refreshContacts,
+  onAddContact,
+}) {
   const {
     activeNav,
     chatFilter,
@@ -200,6 +208,22 @@ function Users({ allUsers = [], loading = false }) {
     return <Loading variant="users" />;
   }
 
+  if (error && allUsers.length === 0) {
+    return (
+      <div className="p-6 flex flex-col items-center justify-center text-center h-full">
+        <p className="text-sm text-[var(--text-primary)]">Contacts couldn’t load</p>
+        <p className="text-xs text-[var(--text-muted)] mt-1">{error}</p>
+        <button
+          type="button"
+          onClick={refreshContacts}
+          className="mt-3 px-3 py-1.5 rounded-lg bg-[#7E69E8] text-white text-xs"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (filteredUsers.length === 0) {
     return (
       <div className="p-6 flex flex-col items-center justify-center text-center h-full">
@@ -217,7 +241,7 @@ function Users({ allUsers = [], loading = false }) {
             ? "No archived chats"
             : activeNav === "unread" || chatFilter === "unread"
             ? "You're all caught up"
-            : "No contacts available"}
+            : "No contacts yet"}
         </h3>
         <p className="text-xs text-[var(--text-muted)] mt-1 max-w-[210px]">
           {searchQuery
@@ -226,8 +250,17 @@ function Users({ allUsers = [], loading = false }) {
             ? "Right-click any conversation to archive it."
             : activeNav === "unread" || chatFilter === "unread"
             ? "New unread messages will appear here automatically."
-            : "Invite someone to sign up to start messaging."}
+            : "Search for a registered user and add them to start chatting."}
         </p>
+        {!searchQuery && activeNav === "all" && (
+          <button
+            type="button"
+            onClick={onAddContact}
+            className="mt-4 px-3.5 py-2 rounded-xl bg-[#7E69E8] hover:bg-[#6D56DE] text-white text-xs font-medium transition-colors"
+          >
+            Add Contact
+          </button>
+        )}
       </div>
     );
   }
@@ -235,7 +268,21 @@ function Users({ allUsers = [], loading = false }) {
   return (
     <div className="py-2 space-y-0.5">
       {filteredUsers.map((user) => (
-        <User key={user._id} user={user} />
+        <User
+          key={user._id}
+          user={user}
+          onRemoveContact={async (contact) => {
+            try {
+              await axios.delete(`/api/contacts/${contact.contactId}`);
+              await refreshContacts?.();
+              toast.success(`${contact.fullname} removed from contacts`);
+            } catch (error) {
+              toast.error(
+                error?.response?.data?.error || "Failed to remove contact"
+              );
+            }
+          }}
+        />
       ))}
     </div>
   );

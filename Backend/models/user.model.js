@@ -31,12 +31,6 @@ const userSchema = new mongoose.Schema(
       enum: ["everyone", "contacts", "nobody"],
       default: "everyone",
     },
-    contacts: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-      },
-    ],
   },
   { timestamps: true }
 );

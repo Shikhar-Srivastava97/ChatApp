@@ -28,7 +28,12 @@ const TITLES = {
   settings: "Settings & Privacy",
 };
 
-function Left({ allUsers = [], loading = false }) {
+function Left({
+  allUsers = [],
+  loading = false,
+  error = null,
+  refreshContacts,
+}) {
   const { activeNav, setActiveNav, setNewChatModalOpen, setProfileModalUser } =
     useUIStore();
   const { unreadByUser } = useConversation();
@@ -86,7 +91,8 @@ function Left({ allUsers = [], loading = false }) {
           <button
             type="button"
             onClick={() => setNewChatModalOpen(true)}
-            title="New conversation"
+            title="Add contact or start a conversation"
+            aria-label="Add contact or start a conversation"
             className="p-2 rounded-xl bg-[#7E69E8]/15 text-[#7E69E8] hover:bg-[#7E69E8] hover:text-white border border-[#7E69E8]/30 transition-all active:scale-95"
           >
             <SquarePen className="w-4 h-4" />
@@ -123,7 +129,13 @@ function Left({ allUsers = [], loading = false }) {
         {activeNav === "settings" ? (
           <SettingsView />
         ) : (
-          <Users allUsers={allUsers} loading={loading} />
+          <Users
+            allUsers={allUsers}
+            loading={loading}
+            error={error}
+            refreshContacts={refreshContacts}
+            onAddContact={() => setNewChatModalOpen(true)}
+          />
         )}
       </div>
 
