@@ -268,7 +268,7 @@ export const getOwnKeyCount = async (req, res) => {
     const doc = await E2EEKey.findOne({
       userId: req.user._id,
       deviceId,
-    }).select("deviceId oneTimePreKeys signedPreKey.createdAt signedPreKey.keyId");
+    }).select("deviceId identityKey oneTimePreKeys signedPreKey.createdAt signedPreKey.keyId");
 
     if (!doc) {
       return res.status(200).json({
@@ -281,6 +281,7 @@ export const getOwnKeyCount = async (req, res) => {
     res.status(200).json({
       hasKeys: true,
       deviceId: doc.deviceId,
+      identityKey: doc.identityKey,
       oneTimePreKeysCount: doc.oneTimePreKeys.length,
       signedPreKeyId: doc.signedPreKey?.keyId,
       signedPreKeyCreatedAt: doc.signedPreKey?.createdAt,

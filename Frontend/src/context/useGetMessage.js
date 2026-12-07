@@ -11,11 +11,15 @@ const useGetMessage = () => {
   const { messages, setMessage, selectedConversation, setLastMessage } =
     useConversation();
   const [authUser] = useAuth();
+  const identityApprovedRevision = useUIStore(
+    (s) => s.identityApprovedRevision
+  );
 
   const selectedId = selectedConversation?._id || null;
   const localUserId = authUser?.user?._id || null;
 
   const fetchMessages = useCallback(async () => {
+    void identityApprovedRevision;
     if (!selectedId || !localUserId) {
       setMessage([]);
       setError(null);
@@ -55,7 +59,7 @@ const useGetMessage = () => {
     } finally {
       setLoading(false);
     }
-  }, [selectedId, localUserId, setMessage, setLastMessage]);
+  }, [selectedId, localUserId, identityApprovedRevision, setMessage, setLastMessage]);
 
   useEffect(() => {
     fetchMessages();

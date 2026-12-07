@@ -180,6 +180,12 @@ const useUIStore = create((set, get) => ({
   bumpSecurityRevision: () =>
     set((state) => ({ securityRevision: state.securityRevision + 1 })),
 
+  identityApprovedRevision: 0,
+  bumpIdentityApprovedRevision: () =>
+    set((state) => ({
+      identityApprovedRevision: state.identityApprovedRevision + 1,
+    })),
+
   e2eeDeviceInfo: null,
   setE2eeDeviceInfo: (e2eeDeviceInfo) => set({ e2eeDeviceInfo }),
 }));

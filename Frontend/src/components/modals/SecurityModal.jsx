@@ -27,6 +27,7 @@ function SecurityModal() {
     setSecurityModalUser,
     securityRevision,
     bumpSecurityRevision,
+    bumpIdentityApprovedRevision,
   } = useUIStore();
 
   const [info, setInfo] = useState(null);
@@ -74,8 +75,9 @@ function SecurityModal() {
     if (!authUser?.user?._id) return;
     await approveIdentityChange(authUser.user._id, securityModalUser._id);
     bumpSecurityRevision();
+    bumpIdentityApprovedRevision();
     toast.success("Updated security identity key accepted");
-    await loadInfo();
+    setSecurityModalUser(null);
   };
 
   const handleCopySafety = () => {

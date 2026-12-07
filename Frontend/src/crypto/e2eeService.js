@@ -103,11 +103,16 @@ export async function initializeE2EE(userId, apiClient = axios) {
     }
   }
 
-  // Ensure server holds our public bundle
+  // Ensure server holds our current browser's public bundle
+  const localPubB64 = arrayBufferToBase64(identityKeyPair.pubKey);
   const countRes = await apiClient.get(`/api/e2ee/keys/count?deviceId=${deviceId}`);
   const serverInfo = countRes.data;
+  const serverKeyMismatch =
+    serverInfo.hasKeys &&
+    serverInfo.identityKey &&
+    serverInfo.identityKey !== localPubB64;
 
-  if (!serverInfo.hasKeys || generatedFreshIdentity) {
+  if (!serverInfo.hasKeys || generatedFreshIdentity || serverKeyMismatch) {
     if (initialPreKeysPublic.length === 0) {
       const currNext = (await store.getMeta("nextPreKeyId")) || 1;
       initialPreKeysPublic = await generatePreKeyBatch(
@@ -120,7 +125,7 @@ export async function initializeE2EE(userId, apiClient = axios) {
     await apiClient.post("/api/e2ee/keys/register", {
       deviceId,
       registrationId,
-      identityKey: arrayBufferToBase64(identityKeyPair.pubKey),
+      identityKey: localPubB64,
       signedPreKey: initialSignedPreKeyPublic,
       oneTimePreKeys: initialPreKeysPublic,
     });
@@ -462,7 +467,18 @@ export async function setContactVerified(localUserId, remoteUserId, verified) {
   await store.setIdentityVerified(remoteUserId, verified);
 }
 
-export async function approveIdentityChange(localUserId, remoteUserId) {
+export async function approveIdentityChange(
+  localUserId,
+  remoteUserId,
+  apiClient = axios
+) {
   const store = getSignalStore(localUserId);
-  await store.approveIdentityChange(remoteUserId);
+  let fallbackServerKey = null;
+  try {
+    const res = await apiClient.get(`/api/e2ee/devices/${remoteUserId}`);
+    fallbackServerKey = res.data?.devices?.[0]?.identityKey || null;
+  } catch {
+    // ignore if offline
+  }
+  await store.approveIdentityChange(remoteUserId, fallbackServerKey);
 }

@@ -237,13 +237,14 @@ export class SignalProtocolIndexedDBStore {
     });
   }
 
-  async approveIdentityChange(remoteUserId) {
+  async approveIdentityChange(remoteUserId, fallbackServerKey = null) {
     const baseId = normalizeBaseId(remoteUserId);
     const existing = await this.driver.get("identities", baseId);
-    if (!existing) return;
-    const nextPubKey = existing.pendingPubKey || existing.pubKey;
+    const nextPubKey =
+      existing?.pendingPubKey || fallbackServerKey || existing?.pubKey;
+    if (!nextPubKey) return;
     await this.driver.set("identities", baseId, {
-      ...existing,
+      ...(existing || {}),
       pubKey: nextPubKey,
       pendingPubKey: null,
       changed: false,

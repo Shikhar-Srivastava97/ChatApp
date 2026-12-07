@@ -192,7 +192,7 @@ test("Signal E2EE: key registration, X3DH, Double Ratchet, out-of-order, tamper 
   );
 
   // Approve new identity key and resume encrypted messaging
-  await approveIdentityChange(aliceId, bobId);
+  await approveIdentityChange(aliceId, bobId, aliceApi);
   const envAfterApproval = await encryptForRecipient(
     aliceId,
     bobId,
