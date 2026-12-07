@@ -126,8 +126,12 @@ test("Signal E2EE: key registration, X3DH, Double Ratchet, out-of-order, tamper 
   assert.equal(bobDec1.text, secret1);
 
   // 3. Safety numbers match symmetrically between Alice and Bob
-  const aliceSafety = await getSessionAndSafetyInfo(aliceId, bobId, aliceApi);
-  const bobSafety = await getSessionAndSafetyInfo(bobId, aliceId, bobApi);
+  const aliceSafety = await getSessionAndSafetyInfo(aliceId, bobId, aliceApi, {
+    includeFingerprint: true,
+  });
+  const bobSafety = await getSessionAndSafetyInfo(bobId, aliceId, bobApi, {
+    includeFingerprint: true,
+  });
   assert.equal(aliceSafety.hasSession, true);
   assert.equal(bobSafety.hasSession, true);
   assert.ok(aliceSafety.safetyNumber);

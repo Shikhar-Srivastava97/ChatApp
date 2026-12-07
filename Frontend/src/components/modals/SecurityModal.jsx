@@ -39,7 +39,9 @@ function SecurityModal() {
     try {
       const data = await getSessionAndSafetyInfo(
         authUser.user._id,
-        securityModalUser._id
+        securityModalUser._id,
+        undefined,
+        { includeFingerprint: true }
       );
       setInfo(data);
     } catch {
@@ -195,7 +197,7 @@ function SecurityModal() {
             </div>
 
             {/* Safety Number & QR Verification */}
-            {loading ? (
+            {loading && !info ? (
               <div className="py-8 text-center text-xs text-[var(--text-muted)]">
                 Computing cryptographic fingerprint...
               </div>

@@ -388,7 +388,8 @@ export async function cacheSentPlaintext(
 export async function getSessionAndSafetyInfo(
   localUserId,
   remoteUserId,
-  apiClient = axios
+  apiClient = axios,
+  { includeFingerprint = false } = {}
 ) {
   const store = getSignalStore(localUserId);
   const localIdentity = await store.getIdentityKeyPair();
@@ -431,7 +432,7 @@ export async function getSessionAndSafetyInfo(
 
   let safetyNumber = null;
   let formattedSafetyNumber = null;
-  if (localIdentity?.pubKey && remotePubForFingerprint) {
+  if (includeFingerprint && localIdentity?.pubKey && remotePubForFingerprint) {
     const fg = new FingerprintGenerator(5200);
     safetyNumber = await fg.createFor(
       String(localUserId),
