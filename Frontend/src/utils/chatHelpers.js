@@ -106,9 +106,10 @@ export function formatReplyPayload(senderName, quotedText, body) {
 }
 
 export function parseReplyMessage(rawText = "") {
-  const match = rawText.match(REPLY_PREFIX_REGEX);
+  const safeText = typeof rawText === "string" ? rawText : "";
+  const match = safeText.match(REPLY_PREFIX_REGEX);
   if (!match) {
-    return { replyAuthor: null, replySnippet: null, body: rawText };
+    return { replyAuthor: null, replySnippet: null, body: safeText };
   }
   return {
     replyAuthor: match[1],

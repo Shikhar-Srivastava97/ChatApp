@@ -10,6 +10,7 @@ import userRoute from "./routes/user.route.js";
 import messageRoute from "./routes/message.route.js";
 import presenceRoute from "./routes/presence.route.js";
 import e2eeRoute from "./routes/e2ee.route.js";
+import callRoute from "./routes/call.route.js";
 import { app, server } from "./SocketIO/server.js";
 
 dotenv.config();
@@ -69,6 +70,7 @@ app.use("/api/user", userRoute);
 app.use("/api/message", messageRoute);
 app.use("/api/presence", presenceRoute);
 app.use("/api/e2ee", e2eeRoute);
+app.use("/api/calls", callRoute);
 
 // Optional: serve Frontend build from the same Express server when SERVE_FRONTEND=true
 if (process.env.SERVE_FRONTEND === "true") {

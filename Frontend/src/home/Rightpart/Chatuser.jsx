@@ -20,6 +20,7 @@ import useConversation from "../../zustand/useConversation.js";
 import useUIStore from "../../zustand/useUIStore.js";
 import { useSocketContext } from "../../context/SocketContext.jsx";
 import { useAuth } from "../../context/AuthProvider.jsx";
+import { useCall } from "../../context/CallContext.jsx";
 import Avatar from "../../components/ui/Avatar.jsx";
 import LastSeen from "../../components/presence/LastSeen.jsx";
 import { getSessionAndSafetyInfo } from "../../crypto/e2eeService.js";
@@ -42,6 +43,7 @@ function Chatuser() {
     securityRevision,
   } = useUIStore();
   const { onlineUsers, presenceMap } = useSocketContext();
+  const { startCall } = useCall();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [securityInfo, setSecurityInfo] = useState(null);
@@ -210,26 +212,18 @@ function Chatuser() {
 
           <button
             type="button"
-            onClick={() =>
-              toast("Voice calls require WebRTC signaling on the backend.", {
-                icon: "📞",
-              })
-            }
-            title="Voice call (requires WebRTC backend)"
-            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
+            onClick={() => startCall(selectedConversation, "audio")}
+            title="Start voice call"
+            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[#7E69E8] hover:bg-[var(--surface-hover)] transition-colors"
           >
             <Phone className="w-[18px] h-[18px]" />
           </button>
 
           <button
             type="button"
-            onClick={() =>
-              toast("Video calls require WebRTC signaling on the backend.", {
-                icon: "🎥",
-              })
-            }
-            title="Video call (requires WebRTC backend)"
-            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
+            onClick={() => startCall(selectedConversation, "video")}
+            title="Start video call"
+            className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[#7E69E8] hover:bg-[var(--surface-hover)] transition-colors"
           >
             <Video className="w-[18px] h-[18px]" />
           </button>

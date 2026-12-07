@@ -275,72 +275,100 @@ export async function encryptForRecipient(
   };
 }
 
+// Serialize decryption per sender+localUser to prevent concurrent Double Ratchet key races
+const decryptQueues = new Map();
+
+function enqueueDecrypt(key, task) {
+  const prev = decryptQueues.get(key) || Promise.resolve();
+  const next = prev.then(task, task);
+  decryptQueues.set(key, next);
+  next.finally(() => {
+    if (decryptQueues.get(key) === next) {
+      decryptQueues.delete(key);
+    }
+  });
+  return next;
+}
+
 export async function decryptIncomingMessage(localUserId, messageDoc) {
   if (!messageDoc) {
     return { text: "", status: "empty" };
   }
 
-  const store = getSignalStore(localUserId);
+  const queueKey = `${localUserId}:${messageDoc.senderId || "unknown"}`;
+  return enqueueDecrypt(queueKey, async () => {
+    const store = getSignalStore(localUserId);
 
-  // Check cache first (handles both own sent history and previously decrypted messages)
-  const cacheKeys = [messageDoc._id, messageDoc.clientMessageId].filter(Boolean);
-  for (const ck of cacheKeys) {
-    const cached = await store.getCachedPlaintext(ck);
-    if (cached !== null) {
-      return { text: cached, status: "decrypted" };
-    }
-  }
-
-  if (!messageDoc.isEncrypted) {
-    return { text: messageDoc.message, status: "legacy_plaintext" };
-  }
-
-  if (String(messageDoc.senderId) === String(localUserId)) {
-    return {
-      text: null,
-      status: "sent_other_device",
-    };
-  }
-
-  const senderDeviceId = messageDoc.senderDeviceId || DEFAULT_DEVICE_ID;
-  const senderAddress = new SignalProtocolAddress(
-    String(messageDoc.senderId),
-    senderDeviceId
-  );
-  const cipher = new SessionCipher(store, senderAddress);
-
-  try {
-    const binaryBody = base64ToBinaryString(messageDoc.ciphertext);
-    let decryptedBuffer;
-    if (Number(messageDoc.messageType) === 3) {
-      decryptedBuffer = await cipher.decryptPreKeyWhisperMessage(
-        binaryBody,
-        "binary"
-      );
-    } else {
-      decryptedBuffer = await cipher.decryptWhisperMessage(binaryBody, "binary");
-    }
-
-    const plaintext = arrayBufferToUtf8(decryptedBuffer);
+    // Check cache first (handles both own sent history and previously decrypted messages)
+    const cacheKeys = [messageDoc._id, messageDoc.clientMessageId].filter(Boolean);
     for (const ck of cacheKeys) {
-      await store.cachePlaintext(ck, plaintext);
+      const cached = await store.getCachedPlaintext(ck);
+      if (cached !== null && cached !== undefined) {
+        return { text: cached, status: "decrypted" };
+      }
     }
 
-    return { text: plaintext, status: "decrypted" };
-  } catch (err) {
-    if (err?.message?.toLowerCase().includes("identity key changed")) {
+    if (!messageDoc.isEncrypted) {
+      const legacyText =
+        typeof messageDoc.message === "string" ? messageDoc.message : "";
+      return { text: legacyText, status: "legacy_plaintext" };
+    }
+
+    if (String(messageDoc.senderId) === String(localUserId)) {
       return {
         text: null,
-        status: "identity_changed",
-        error: "Sender's security key changed",
+        status: "sent_other_device",
       };
     }
-    return {
-      text: null,
-      status: "decryption_failed",
-      error: err?.message || "Ciphertext verification failed",
-    };
-  }
+
+    if (!messageDoc.ciphertext) {
+      return {
+        text: null,
+        status: "decryption_failed",
+        error: "Missing encrypted payload",
+      };
+    }
+
+    const senderDeviceId = messageDoc.senderDeviceId || DEFAULT_DEVICE_ID;
+    const senderAddress = new SignalProtocolAddress(
+      String(messageDoc.senderId),
+      senderDeviceId
+    );
+    const cipher = new SessionCipher(store, senderAddress);
+
+    try {
+      const binaryBody = base64ToBinaryString(messageDoc.ciphertext);
+      let decryptedBuffer;
+      if (Number(messageDoc.messageType) === 3) {
+        decryptedBuffer = await cipher.decryptPreKeyWhisperMessage(
+          binaryBody,
+          "binary"
+        );
+      } else {
+        decryptedBuffer = await cipher.decryptWhisperMessage(binaryBody, "binary");
+      }
+
+      const plaintext = arrayBufferToUtf8(decryptedBuffer);
+      for (const ck of cacheKeys) {
+        await store.cachePlaintext(ck, plaintext);
+      }
+
+      return { text: plaintext, status: "decrypted" };
+    } catch (err) {
+      if (err?.message?.toLowerCase().includes("identity key changed")) {
+        return {
+          text: null,
+          status: "identity_changed",
+          error: "Sender's security key changed",
+        };
+      }
+      return {
+        text: null,
+        status: "decryption_failed",
+        error: err?.message || "Ciphertext verification failed",
+      };
+    }
+  });
 }
 
 export async function cacheSentPlaintext(

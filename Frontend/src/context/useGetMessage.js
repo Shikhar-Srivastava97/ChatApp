@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import useConversation from "../zustand/useConversation.js";
 import useUIStore from "../zustand/useUIStore.js";
 import axios from "axios";
@@ -7,61 +7,61 @@ import { decryptIncomingMessage } from "../crypto/e2eeService.js";
 
 const useGetMessage = () => {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const { messages, setMessage, selectedConversation, setLastMessage } =
     useConversation();
   const [authUser] = useAuth();
-  const securityRevision = useUIStore((s) => s.securityRevision);
+
+  const selectedId = selectedConversation?._id || null;
+  const localUserId = authUser?.user?._id || null;
+
+  const fetchMessages = useCallback(async () => {
+    if (!selectedId || !localUserId) {
+      setMessage([]);
+      setError(null);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await axios.get(`/api/message/get/${selectedId}`);
+      const rawList = Array.isArray(res.data) ? res.data : [];
+
+      // Decrypt sequentially to preserve Double Ratchet chain order
+      const decryptedList = [];
+      for (const msg of rawList) {
+        const dec = await decryptIncomingMessage(localUserId, msg);
+        decryptedList.push({
+          ...msg,
+          decryptedText: dec.text,
+          encryptionStatus: dec.status,
+          encryptionError: dec.error || null,
+        });
+      }
+
+      // Only update if user is still viewing the same conversation
+      if (useConversation.getState().selectedConversation?._id === selectedId) {
+        setMessage(decryptedList);
+        if (decryptedList.length > 0) {
+          setLastMessage(selectedId, decryptedList[decryptedList.length - 1]);
+        }
+        useUIStore.getState().bumpSecurityRevision();
+      }
+    } catch (err) {
+      console.log("Error in getting messages", err?.message);
+      setError(err?.response?.data?.error || "Failed to load messages");
+      setMessage([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedId, localUserId, setMessage, setLastMessage]);
 
   useEffect(() => {
-    let cancelled = false;
-    const getMessages = async () => {
-      if (!selectedConversation || !selectedConversation._id || !authUser?.user?._id) {
-        setMessage([]);
-        return;
-      }
-      setLoading(true);
-      try {
-        const res = await axios.get(
-          `/api/message/get/${selectedConversation._id}`
-        );
-        const rawList = Array.isArray(res.data) ? res.data : [];
+    fetchMessages();
+  }, [fetchMessages]);
 
-        // Decrypt sequentially to preserve Double Ratchet chain order
-        const decryptedList = [];
-        for (const msg of rawList) {
-          const dec = await decryptIncomingMessage(authUser.user._id, msg);
-          decryptedList.push({
-            ...msg,
-            decryptedText: dec.text,
-            encryptionStatus: dec.status,
-            encryptionError: dec.error || null,
-          });
-        }
-
-        if (!cancelled) {
-          setMessage(decryptedList);
-          if (decryptedList.length > 0) {
-            setLastMessage(
-              selectedConversation._id,
-              decryptedList[decryptedList.length - 1]
-            );
-          }
-          useUIStore.getState().bumpSecurityRevision();
-        }
-      } catch (error) {
-        console.log("Error in getting messages", error?.message);
-        if (!cancelled) setMessage([]);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    getMessages();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedConversation, authUser, securityRevision, setMessage, setLastMessage]);
-
-  return { loading, messages };
+  return { loading, error, messages, refetchMessages: fetchMessages };
 };
 
 export default useGetMessage;

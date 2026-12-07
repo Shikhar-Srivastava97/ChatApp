@@ -16,7 +16,7 @@ const STARTERS = ["Hey there! 👋", "How's your day going?", "Got a moment to c
 
 function Messages() {
   const [authUser] = useAuth();
-  const { loading, messages } = useGetMessage();
+  const { loading, error, messages, refetchMessages } = useGetMessage();
   const { sendMessages } = useSendMessage();
   const { selectedConversation, typingUsers } = useConversation();
   const { chatSearchQuery, setSecurityModalUser, securityRevision } =
@@ -63,6 +63,26 @@ function Messages() {
 
   if (loading) {
     return <Loading variant="messages" />;
+  }
+
+  if (error) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div className="max-w-sm rounded-2xl bg-[#F5A5A5]/10 border border-[#F5A5A5]/35 p-5 space-y-3">
+          <p className="text-sm font-semibold text-[#F5A5A5]">
+            Failed to load messages
+          </p>
+          <p className="text-xs text-[var(--text-secondary)]">{error}</p>
+          <button
+            type="button"
+            onClick={refetchMessages}
+            className="px-4 py-2 rounded-xl bg-[#7E69E8] hover:bg-[#6D56DE] text-white text-xs font-medium transition-colors"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

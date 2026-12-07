@@ -9,6 +9,7 @@ import {
   getUserSocketIds,
 } from "./presenceHandler.js";
 import { registerTypingHandlers } from "./typingHandler.js";
+import { registerCallHandlers } from "./callHandler.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -80,6 +81,7 @@ io.use(async (socket, next) => {
 
 io.on("connection", async (socket) => {
   registerTypingHandlers(io, socket);
+  registerCallHandlers(io, socket);
   await registerPresenceHandlers(io, socket);
 });
 

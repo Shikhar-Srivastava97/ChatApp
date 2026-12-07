@@ -54,7 +54,8 @@ function Message({ message }) {
   const [contextMenu, setContextMenu] = useState(null);
   const menuRef = useRef(null);
 
-  const itsMe = message.senderId === authUser?.user?._id;
+  const senderIdStr = String(message.senderId?._id || message.senderId || "");
+  const itsMe = senderIdStr === String(authUser?.user?._id || "");
   const isStarred = Boolean(starredMessages[message._id]);
   const msgReactions = reactions[message._id] || [];
 
@@ -63,9 +64,20 @@ function Message({ message }) {
     message.encryptionStatus === "identity_changed";
   const isOtherDevice = message.encryptionStatus === "sent_other_device";
 
-  const displayRaw =
-    message.decryptedText ??
-    (message.isEncrypted ? "" : message.message || "");
+  const hasDecryptedText =
+    typeof message.decryptedText === "string" &&
+    message.decryptedText.length > 0;
+  const fallbackPlain =
+    !message.isEncrypted &&
+    typeof message.message === "string" &&
+    message.message !== "[E2EE]"
+      ? message.message
+      : "";
+
+  const displayRaw = hasDecryptedText ? message.decryptedText : fallbackPlain;
+  const isUnreadableEncrypted =
+    !isFailed && !isOtherDevice && message.isEncrypted && !displayRaw;
+
   const { replyAuthor, replySnippet, body } = parseReplyMessage(displayRaw);
 
   const formattedTime = formatMessageTime(message.createdAt);
@@ -94,7 +106,7 @@ function Message({ message }) {
 
   const handleContextMenu = (e) => {
     e.preventDefault();
-    if (isFailed || isOtherDevice) return;
+    if (isFailed || isOtherDevice || isUnreadableEncrypted) return;
     const x = Math.min(e.clientX, window.innerWidth - 205);
     const y = Math.min(e.clientY, window.innerHeight - 260);
     setContextMenu({ x, y });
@@ -169,10 +181,16 @@ function Message({ message }) {
             <p className="text-xs italic opacity-75">
               Encrypted message sent from another browser/session.
             </p>
-          ) : (
+          ) : isUnreadableEncrypted ? (
+            <p className="text-xs italic opacity-75">
+              Encrypted message (unable to read in this session).
+            </p>
+          ) : body ? (
             <div>
               <HighlightText text={body} query={chatSearchQuery} />
             </div>
+          ) : (
+            <p className="text-xs italic opacity-65">Empty message</p>
           )}
 
           {/* Footer: Lock + Time + Star + Delivered Check */}
@@ -197,7 +215,7 @@ function Message({ message }) {
         </div>
 
         {/* Hover Quick Actions (only for readable messages) */}
-        {!isFailed && !isOtherDevice && (
+        {!isFailed && !isOtherDevice && !isUnreadableEncrypted && (
           <div
             className={`opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex items-center gap-0.5 p-1 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-sm transition-opacity shrink-0 ${
               showReactBar ? "opacity-100" : ""

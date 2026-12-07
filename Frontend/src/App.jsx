@@ -9,9 +9,11 @@ import ForwardModal from "./components/modals/ForwardModal";
 import CommandPalette from "./components/modals/CommandPalette";
 import NewChatModal from "./components/modals/NewChatModal";
 import SecurityModal from "./components/modals/SecurityModal";
+import CallModal from "./components/modals/CallModal";
 import Signup from "./components/Signup";
 import Login from "./components/Login";
 import { useAuth } from "./context/AuthProvider";
+import { CallProvider } from "./context/CallContext";
 import useGetAllUsers from "./context/useGetAllUsers";
 import useGetSocketMessage from "./context/useGetSocketMessage";
 import usePresence from "./hooks/usePresence";
@@ -80,35 +82,38 @@ function ChatWorkspace() {
   ]);
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex bg-[var(--bg-app)] text-[var(--text-primary)]">
-      {/* Left Navigation Sidebar */}
-      <Sidebar allUsers={allUsers} />
+    <CallProvider allUsers={allUsers}>
+      <div className="h-screen w-screen overflow-hidden flex bg-[var(--bg-app)] text-[var(--text-primary)]">
+        {/* Left Navigation Sidebar */}
+        <Sidebar allUsers={allUsers} />
 
-      {/* Middle Conversation List */}
-      <div
-        className={`${
-          selectedConversation ? "hidden md:flex" : "flex w-full md:w-auto"
-        } h-full shrink-0`}
-      >
-        <Left allUsers={allUsers} loading={loading} />
+        {/* Middle Conversation List */}
+        <div
+          className={`${
+            selectedConversation ? "hidden md:flex" : "flex w-full md:w-auto"
+          } h-full shrink-0`}
+        >
+          <Left allUsers={allUsers} loading={loading} />
+        </div>
+
+        {/* Right Chat Window */}
+        <div
+          className={`${
+            selectedConversation ? "flex" : "hidden md:flex"
+          } flex-1 h-full min-w-0`}
+        >
+          <Right allUsers={allUsers} />
+        </div>
+
+        {/* Modals & Overlays */}
+        <ProfileCardModal />
+        <ForwardModal allUsers={allUsers} />
+        <CommandPalette allUsers={allUsers} />
+        <NewChatModal allUsers={allUsers} />
+        <SecurityModal />
+        <CallModal />
       </div>
-
-      {/* Right Chat Window */}
-      <div
-        className={`${
-          selectedConversation ? "flex" : "hidden md:flex"
-        } flex-1 h-full min-w-0`}
-      >
-        <Right allUsers={allUsers} />
-      </div>
-
-      {/* Modals & Overlays */}
-      <ProfileCardModal />
-      <ForwardModal allUsers={allUsers} />
-      <CommandPalette allUsers={allUsers} />
-      <NewChatModal allUsers={allUsers} />
-      <SecurityModal />
-    </div>
+    </CallProvider>
   );
 }
 
